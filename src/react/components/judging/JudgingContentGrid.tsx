@@ -23,6 +23,7 @@ import type {
   PortfolioGroup,
 } from '../../types/judging';
 import { getPlacementInfo } from '../../types/judging';
+import { servesLocalImages } from '../../utils/imageUtils';
 import { cn } from '../ui/cn';
 import { PortfolioCard } from './PortfolioCard';
 import { SortableItem } from './SortableItem';
@@ -379,6 +380,7 @@ export function JudgingContentGrid({
     return (
       <MediterraneanDefaultGrid
         groupedByUser={groupedByUser}
+        identities={identities}
         columns={columns}
         onInspectPortfolio={onInspectPortfolio}
         onPortfolioFlag={onPortfolioFlag}
@@ -508,12 +510,14 @@ function getPortfolioKey(p: FlatPortfolio) {
 
 function MediterraneanDefaultGrid({
   groupedByUser,
+  identities,
   columns,
   onInspectPortfolio,
   onPortfolioFlag,
   onPortfolioPlace,
 }: {
   groupedByUser: Record<string, Record<string, JudgingSubmission[]>>;
+  identities: JudgingIdentities | null;
   columns: number;
   onInspectPortfolio: (id: string) => void;
   onPortfolioFlag: (submissionIds: string[], status: FlagStatus) => void;
@@ -547,7 +551,11 @@ function MediterraneanDefaultGrid({
       renderItem={portfolio => (
         <PortfolioCard
           portfolioId={portfolio.portfolioId}
+          identity={identities?.get(portfolio.submissions[0].id) ?? null}
           submissions={portfolio.submissions}
+          // Grouped in production so the full list never loads every photo
+          // from R2; locally the photos are free, so show all three
+          showImages={servesLocalImages()}
           onInspect={onInspectPortfolio}
           onFlag={onPortfolioFlag}
           onPlace={onPortfolioPlace}

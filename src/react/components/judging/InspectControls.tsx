@@ -181,9 +181,9 @@ type ZoomIndicatorProps = {
   className?: string;
 };
 
-// Shown only while zoomed in: a faint chip with the level and a reset
-// button, full opacity on hover so it never competes with the photo.
-// Rendered as the bottom HoverRevealBar accessory.
+// Shown only while zoomed in: a small readable chip with the level and a
+// reset button (Esc does the same). Rendered as the bottom HoverRevealBar
+// accessory.
 export function ZoomIndicator({
   zoomLevel,
   onReset,
@@ -194,7 +194,7 @@ export function ZoomIndicator({
   return (
     <div
       className={cn(
-        'flex items-center gap-1 rounded-full bg-background/40 py-0.5 pr-0.5 pl-2 text-tiny tabular-nums text-muted-foreground opacity-50 backdrop-blur-sm transition-opacity hover:opacity-100 focus-within:opacity-100',
+        'flex items-center gap-1.5 rounded-full border border-border bg-popover/90 py-0.5 pr-0.5 pl-2.5 text-xs tabular-nums text-foreground backdrop-blur-sm',
         className
       )}
     >
@@ -203,10 +203,10 @@ export function ZoomIndicator({
         type="button"
         onClick={onReset}
         aria-label="Reimposta zoom"
-        title="Reimposta zoom"
-        className="flex size-4 items-center justify-center rounded-full transition-colors cursor-pointer hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        title="Reimposta zoom (Esc)"
+        className="flex size-6 items-center justify-center rounded-full text-muted-foreground transition-colors cursor-pointer hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
       >
-        <RotateCcw className="size-2.5" />
+        <RotateCcw className="size-3.5" />
       </button>
     </div>
   );

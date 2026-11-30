@@ -85,6 +85,15 @@ export function getLocalJudgingPath(r2ImageId: string, variant: ImageVariant) {
 }
 
 /**
+ * True when photos load from this machine (the judging mirror or the
+ * stand-ins) instead of R2, so views may show every photo at once without
+ * loading production.
+ */
+export function servesLocalImages() {
+  return isLocalHost();
+}
+
+/**
  * Constructs the image URL for display.
  * @param r2ImageId - The r2ImageId from the database
  * @param variant - 'thumb' for grids and cards, 'full' for inspect and zoom

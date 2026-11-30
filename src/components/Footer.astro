@@ -20,7 +20,8 @@ const linkClass =
   'text-editorial uppercase tracking-editorial text-foreground/70 hover:text-foreground transition-colors';
 ---
 
-<footer class="relative bg-background border-t border-border">
+{/* Hidden while a page marks itself data-hide-footer (the judging route); CSS, so it follows client side navigation */}
+<footer class="relative bg-background border-t border-border [body:has([data-hide-footer])_&]:hidden">
   <div
     class="max-w-7xl mx-auto px-6 py-16 grid grid-cols-1 md:grid-cols-4 gap-12"
   >
