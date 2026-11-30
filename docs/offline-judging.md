@@ -13,7 +13,7 @@ session. Production is read during the prep and written once at the end.
   contest, so the two sides must cover the same rows. The paid-author filter
   decides only which **photos** are downloaded.
 - **`public/judging/`** holds the photos: `thumb/` (1200px webp, used by the
-  grids) and `full/` (full resolution webp, used by fullscreen and 5x zoom).
+  grids) and `full/` (full resolution webp, used by fullscreen and the region zoom, up to 8x).
   Gitignored, and **must be deleted before any build or deploy** or `astro build`
   copies gigabytes into `dist/`: `bun run judging:clean`.
 - **`.judging-push/`** keeps the SQL of every push, so a run that dies halfway
@@ -41,10 +41,23 @@ session. Production is read during the prep and written once at the end.
    work possible (the mirror is not checked in). Restart the dev server after
    changing it, and remove it when you go back to ordinary development.
 
-3. **Sign in to Clerk once** in the browser you will share. It is the only part
+3. **Real names.** Local sign in uses the test Clerk instance, which knows
+   none of the entrants, so "Rivela nomi" shows emails and **Invia** writes
+   results without winner names. Add the production Clerk secret (Clerk
+   dashboard, production instance, API keys) to `.dev.vars`, then restart
+   `bun run dev`:
+
+   ```
+   CLERK_DIRECTORY_SECRET_KEY=sk_live_...
+   ```
+
+   It is used only to read names; sign in keeps the test keys. Name lookups
+   need the network. The push warns when local results have no names.
+
+4. **Sign in to Clerk once** in the browser you will share. It is the only part
    of the session that needs the network.
 
-4. **Rehearse** (see below) at least once on a day that is not the session.
+5. **Rehearse** (see below) at least once on a day that is not the session.
 
 ## During the session
 
@@ -54,6 +67,16 @@ bun run dev
 
 Open `/admin/judging`. Flags, placements, reordering and the fullscreen viewer
 all read and write the local database. Nothing touches Cloudflare.
+
+- Every flag and placement saves to the local `judging_flags` on its own (the
+  header shows "Salvato"). Placements only become results when you press
+  **Invia**, which copies them into `results`.
+- **Press Invia once the placements are final, before the push.** Without it
+  the push carries the flags and placements but leaves production `results`
+  untouched (an empty local `results` table is never pushed).
+- Zoom: in the fullscreen viewer drag a rectangle over the photo and that
+  region fills the screen (drag again to go deeper, up to 8x). Esc goes back to
+  the whole photo; a second Esc closes the viewer.
 
 Do **not** re-run `judging:pull` during or after judging: it replaces the local
 contest rows and would destroy the work. Pull, judge, push, in that order.

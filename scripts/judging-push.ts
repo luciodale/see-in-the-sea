@@ -558,6 +558,21 @@ function readLocalSubmissionIds(contestId: string): Promise<SubmissionIdRow[]> {
  * Local-only narrowness probe: it needs no production call, so a plain dry run
  * still gets a scope warning.
  */
+// Invia copies the winners' names from Clerk into results. Run against the
+// test Clerk instance (no CLERK_DIRECTORY_SECRET_KEY) it finds nobody, and the
+// push would replace production results with nameless rows.
+async function countUnnamedLocalResults(contestId: string) {
+  const rows = await d1Query<{ unnamed: number }>(
+    'local',
+    `SELECT COUNT(*) AS unnamed FROM results r
+       JOIN submissions s ON s.id = r.submission_id
+      WHERE s.contest_id = ${sqlText(contestId)}
+        AND COALESCE(r.first_name, '') = ''
+        AND COALESCE(r.last_name, '') = ''`
+  );
+  return Number(rows[0]?.unnamed ?? 0);
+}
+
 async function auditLocalScope(contestId: string): Promise<ScopeAudit | null> {
   const unpaid = unpaidSubmissionPredicate(contestId);
   const rows = await d1Query<ScopeAuditRow>(
@@ -752,8 +767,16 @@ async function main() {
   if (audit) {
     printLocalScope(audit);
     scopeWarnings.push(...localScopeWarnings(audit));
-    printWarnings(scopeWarnings);
   }
+  const unnamedResults = await countUnnamedLocalResults(contestId);
+  if (unnamedResults > 0) {
+    scopeWarnings.push(
+      `${unnamedResults} of ${resultRows.length} local result(s) have no winner name. ` +
+        'Invia read the names from the test Clerk instance. Set CLERK_DIRECTORY_SECRET_KEY ' +
+        'in .dev.vars to the production Clerk secret, restart bun run dev, press Invia again, then push.'
+    );
+  }
+  printWarnings(scopeWarnings);
 
   // 2. Generate the SQL and keep it on disk as the owner's record.
   const generatedAt = new Date();

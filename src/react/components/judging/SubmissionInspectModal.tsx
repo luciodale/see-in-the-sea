@@ -1,4 +1,5 @@
 import { X } from 'lucide-react';
+import type { ImageZoom } from '../../hooks/useImageZoom';
 import { useInspectChrome } from '../../hooks/useInspectChrome';
 import type { JudgingIdentity } from '../../hooks/useJudgingIdentities';
 import type {
@@ -16,6 +17,7 @@ import {
   ZoomIndicator,
 } from './InspectControls';
 import { VotingToolbar } from './VotingToolbar';
+import { ZoomablePhoto } from './ZoomablePhoto';
 
 type SubmissionInspectModalProps = {
   submission: JudgingSubmission;
@@ -27,10 +29,7 @@ type SubmissionInspectModalProps = {
   onPrev: () => void;
   onNext: () => void;
   onClose: () => void;
-  zoomLevel: number;
-  zoomOrigin: { x: number; y: number };
-  onZoomClick: (e: React.MouseEvent) => void;
-  onResetZoom: () => void;
+  zoom: ImageZoom;
   descriptionExpanded: boolean;
   onToggleDescription: () => void;
   onFlag: (submissionId: string, status: FlagStatus) => void;
@@ -47,10 +46,7 @@ export function SubmissionInspectModal({
   onPrev,
   onNext,
   onClose,
-  zoomLevel,
-  zoomOrigin,
-  onZoomClick,
-  onResetZoom,
+  zoom,
   descriptionExpanded,
   onToggleDescription,
   onFlag,
@@ -67,36 +63,13 @@ export function SubmissionInspectModal({
       className="fixed inset-0 z-50 bg-popover"
       {...surfaceHandlers}
     >
-      {/* Full-screen image */}
-      {/* biome-ignore lint/a11y/useSemanticElements: interactive zoom overlay with complex content */}
-      <div
-        role="button"
-        tabIndex={0}
-        className="absolute inset-0 flex items-center justify-center overflow-auto p-2 cursor-zoom-in"
-        onClick={onZoomClick}
-        onKeyDown={e => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onZoomClick(e as unknown as React.MouseEvent);
-          }
-        }}
-      >
-        <img
-          src={
-            submission.r2ImageId
-              ? getImageUrl(submission.r2ImageId, 'full')
-              : ''
-          }
-          alt={submission.title}
-          style={{
-            transform: `scale(${zoomLevel})`,
-            transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
-            transition: 'transform 0.2s ease-out',
-          }}
-          className="max-h-full max-w-full border border-border-strong object-contain"
-          draggable={false}
-        />
-      </div>
+      <ZoomablePhoto
+        zoom={zoom}
+        src={
+          submission.r2ImageId ? getImageUrl(submission.r2ImageId, 'full') : ''
+        }
+        alt={submission.title}
+      />
 
       <HoverRevealBar
         position="top"
@@ -151,8 +124,11 @@ export function SubmissionInspectModal({
         isVisible={isChromeVisible}
         barProps={bottomBarProps}
         accessory={
-          zoomLevel > 1 ? (
-            <ZoomIndicator zoomLevel={zoomLevel} onReset={onResetZoom} />
+          zoom.zoomLevel > 1 ? (
+            <ZoomIndicator
+              zoomLevel={zoom.zoomLevel}
+              onReset={zoom.resetZoom}
+            />
           ) : undefined
         }
       >

@@ -7,6 +7,8 @@ interface Env {
   PUBLIC_CLERK_PUBLISHABLE_KEY?: string;
   CLERK_SECRET_KEY?: string;
   CLERK_JWT_KEY?: string;
+  // Local only: production secret for reading user names (see clerkDirectoryKey)
+  CLERK_DIRECTORY_SECRET_KEY?: string;
   IMAGES_API_TOKEN?: string;
   ACCOUNT_ID?: string;
   STRIPE_SECRET_KEY?: string;

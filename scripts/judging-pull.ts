@@ -20,7 +20,7 @@
  * The mirror is ALL WEBP: src/react/utils/imageUtils.ts asks for
  * /judging/<variant>/<key>.webp for both variants, so the full-size file is
  * re-encoded to webp at quality 90 with no resize. It is visually lossless at
- * the 5x zoom used during judging, but it is NOT a byte-identical copy of the
+ * the region zoom (up to 8x) used during judging, but it is NOT a byte-identical copy of the
  * original upload.
  *
  * This script only ever READS production. The only writes it performs are to
@@ -594,7 +594,7 @@ function buildPhotoTasks(snapshot: Snapshot): PhotoTask[] {
 }
 
 /**
- * Full size, webp quality 90, NOT resized: the judges zoom to 5x on this file.
+ * Full size, webp quality 90, NOT resized: the judges zoom up to 8x on this file.
  * `.rotate()` bakes in the EXIF orientation, which the webp output would
  * otherwise drop along with the rest of the metadata.
  */

@@ -1,4 +1,5 @@
 import { X } from 'lucide-react';
+import type { ImageZoom } from '../../hooks/useImageZoom';
 import { useInspectChrome } from '../../hooks/useInspectChrome';
 import type { JudgingIdentity } from '../../hooks/useJudgingIdentities';
 import { usePortfolioLayout } from '../../hooks/usePortfolioLayout';
@@ -39,11 +40,7 @@ type PortfolioInspectModalProps = {
   onCloseZoomedPhoto: () => void;
   onPrevPhoto: () => void;
   onNextPhoto: () => void;
-  // Zoom controls
-  zoomLevel: number;
-  zoomOrigin: { x: number; y: number };
-  onZoomClick: (e: React.MouseEvent) => void;
-  onResetZoom: () => void;
+  zoom: ImageZoom;
   // Description
   descriptionExpanded: boolean;
   onToggleDescription: () => void;
@@ -75,10 +72,7 @@ export function PortfolioInspectModal({
   onCloseZoomedPhoto,
   onPrevPhoto,
   onNextPhoto,
-  zoomLevel,
-  zoomOrigin,
-  onZoomClick,
-  onResetZoom,
+  zoom,
   descriptionExpanded,
   onToggleDescription,
   onFlag,
@@ -207,10 +201,7 @@ export function PortfolioInspectModal({
           onPrev={onPrevPhoto}
           onNext={onNextPhoto}
           onClose={onCloseZoomedPhoto}
-          zoomLevel={zoomLevel}
-          zoomOrigin={zoomOrigin}
-          onZoomClick={onZoomClick}
-          onResetZoom={onResetZoom}
+          zoom={zoom}
           descriptionExpanded={descriptionExpanded}
           onToggleDescription={onToggleDescription}
         />

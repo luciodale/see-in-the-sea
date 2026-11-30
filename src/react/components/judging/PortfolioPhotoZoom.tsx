@@ -1,4 +1,5 @@
 import { ChevronLeft, TriangleAlert, X } from 'lucide-react';
+import type { ImageZoom } from '../../hooks/useImageZoom';
 import { useInspectChrome } from '../../hooks/useInspectChrome';
 import type { JudgingSubmission } from '../../types/judging';
 import { formatPortfolioPhotoType } from '../../utils/adminFormat';
@@ -10,6 +11,7 @@ import {
   InspectNavigation,
   ZoomIndicator,
 } from './InspectControls';
+import { ZoomablePhoto } from './ZoomablePhoto';
 
 type PortfolioPhotoZoomProps = {
   photo: JudgingSubmission;
@@ -21,10 +23,7 @@ type PortfolioPhotoZoomProps = {
   onPrev: () => void;
   onNext: () => void;
   onClose: () => void;
-  zoomLevel: number;
-  zoomOrigin: { x: number; y: number };
-  onZoomClick: (e: React.MouseEvent) => void;
-  onResetZoom: () => void;
+  zoom: ImageZoom;
   descriptionExpanded: boolean;
   onToggleDescription: () => void;
 };
@@ -39,10 +38,7 @@ export function PortfolioPhotoZoom({
   onPrev,
   onNext,
   onClose,
-  zoomLevel,
-  zoomOrigin,
-  onZoomClick,
-  onResetZoom,
+  zoom,
   descriptionExpanded,
   onToggleDescription,
 }: PortfolioPhotoZoomProps) {
@@ -57,41 +53,16 @@ export function PortfolioPhotoZoom({
       className="absolute inset-0 z-60 bg-popover"
       {...surfaceHandlers}
     >
-      {/* Full-screen image */}
-      {/* biome-ignore lint/a11y/useSemanticElements: interactive zoom overlay with complex content */}
-      <div
-        role="button"
-        tabIndex={0}
-        className="absolute inset-0 flex items-center justify-center overflow-auto p-2 cursor-zoom-in"
-        onClick={onZoomClick}
-        onKeyDown={e => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onZoomClick(e as unknown as React.MouseEvent);
-          }
-        }}
-      >
-        {imageUrl ? (
-          <img
-            src={imageUrl}
-            alt={photo.title || 'Photo'}
-            style={{
-              transform: `scale(${zoomLevel})`,
-              transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
-              transition: 'transform 0.2s ease-out',
-            }}
-            className="max-h-full max-w-full border border-border-strong object-contain"
-            draggable={false}
-          />
-        ) : (
-          <div className="flex flex-col items-center gap-3 text-center">
-            <TriangleAlert className="size-10 text-destructive" />
-            <span className="text-sm text-destructive">
-              Impossibile caricare l&apos;immagine
-            </span>
-          </div>
-        )}
-      </div>
+      {imageUrl ? (
+        <ZoomablePhoto zoom={zoom} src={imageUrl} alt={photo.title || 'Foto'} />
+      ) : (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center">
+          <TriangleAlert className="size-10 text-destructive" />
+          <span className="text-sm text-destructive">
+            Impossibile caricare l&apos;immagine
+          </span>
+        </div>
+      )}
 
       <HoverRevealBar
         position="top"
@@ -124,8 +95,11 @@ export function PortfolioPhotoZoom({
         isVisible={isChromeVisible}
         barProps={bottomBarProps}
         accessory={
-          zoomLevel > 1 ? (
-            <ZoomIndicator zoomLevel={zoomLevel} onReset={onResetZoom} />
+          zoom.zoomLevel > 1 ? (
+            <ZoomIndicator
+              zoomLevel={zoom.zoomLevel}
+              onReset={zoom.resetZoom}
+            />
           ) : undefined
         }
       >

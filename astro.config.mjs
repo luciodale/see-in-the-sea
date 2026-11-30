@@ -56,5 +56,8 @@ export default defineConfig({
   server: {
     open: true,
   },
+  devToolbar: {
+    enabled: false,
+  },
   adapter: cloudflare({ imageService: 'cloudflare' }),
 });

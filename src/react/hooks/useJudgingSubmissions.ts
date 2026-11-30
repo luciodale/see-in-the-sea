@@ -7,6 +7,16 @@ import type {
   SyncStatus,
 } from '../types/judging';
 
+// The per change writes; the server applies a portfolio placement in one go
+type SyncRequest =
+  | { action: 'set-placement'; submissionId: string; placement: Placement }
+  | {
+      action: 'set-portfolio-placement';
+      submissionIds: string[];
+      placement: Placement;
+    }
+  | { action: 'set-flag'; submissionId: string; status: FlagStatus };
+
 type UseJudgingSubmissionsParams = {
   contestId: string | null;
   activeCategory: string;
@@ -42,19 +52,10 @@ export function useJudgingSubmissions({
   const syncTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const syncToServer = useCallback(
-    async (
-      submissionId: string,
-      type: 'placement' | 'flag',
-      value: Placement | FlagStatus | null
-    ) => {
+    async (body: SyncRequest) => {
       try {
         setSyncStatus('syncing');
         const token = await getToken();
-
-        const body =
-          type === 'placement'
-            ? { action: 'set-placement', submissionId, placement: value }
-            : { action: 'set-flag', submissionId, status: value };
 
         const res = await fetch('/api/admin/judging', {
           method: 'POST',
@@ -144,13 +145,17 @@ export function useJudgingSubmissions({
             s.categoryId === targetSubmission.categoryId &&
             s.placement === placement
           ) {
-            syncToServer(s.id, 'placement', null);
+            syncToServer({
+              action: 'set-placement',
+              submissionId: s.id,
+              placement: null,
+            });
             return { ...s, placement: null };
           }
           return s;
         });
       });
-      syncToServer(submissionId, 'placement', placement);
+      syncToServer({ action: 'set-placement', submissionId, placement });
     },
     [syncToServer]
   );
@@ -162,7 +167,7 @@ export function useJudgingSubmissions({
           s.id === submissionId ? { ...s, flagStatus: status } : s
         )
       );
-      syncToServer(submissionId, 'flag', status);
+      syncToServer({ action: 'set-flag', submissionId, status });
     },
     [syncToServer]
   );
@@ -172,7 +177,7 @@ export function useJudgingSubmissions({
       const idSet = new Set(submissionIds);
       setSubmissions(prev => {
         submissionIds.forEach(id => {
-          syncToServer(id, 'flag', status);
+          syncToServer({ action: 'set-flag', submissionId: id, status });
         });
         return prev.map(s =>
           idSet.has(s.id) ? { ...s, flagStatus: status } : s
@@ -191,22 +196,6 @@ export function useJudgingSubmissions({
           placement === 'second' ||
           placement === 'third';
 
-        if (isUniquePlacement && placement && categoryId) {
-          const otherSubmissionsWithPlacement = prev.filter(
-            s =>
-              s.categoryId === categoryId &&
-              !idSet.has(s.id) &&
-              s.placement === placement
-          );
-          otherSubmissionsWithPlacement.forEach(s => {
-            syncToServer(s.id, 'placement', null);
-          });
-        }
-
-        submissionIds.forEach(id => {
-          syncToServer(id, 'placement', placement);
-        });
-
         return prev.map(s => {
           if (idSet.has(s.id)) {
             return { ...s, placement };
@@ -220,6 +209,11 @@ export function useJudgingSubmissions({
           }
           return s;
         });
+      });
+      syncToServer({
+        action: 'set-portfolio-placement',
+        submissionIds,
+        placement,
       });
     },
     [syncToServer]

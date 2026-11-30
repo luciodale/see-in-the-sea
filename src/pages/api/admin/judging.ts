@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { and, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, notInArray } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import {
   getDb,
@@ -9,6 +9,7 @@ import {
   submissions,
 } from '../../../db/index';
 import { authenticateAdmin } from '../../../server/authenticateRequest';
+import { getClerkDirectoryKey } from '../../../server/clerkDirectoryKey';
 
 export const prerender = false;
 
@@ -18,6 +19,12 @@ type FlagStatusType = 'pending' | 'shortlisted' | 'rejected';
 type SetPlacementRequest = {
   action: 'set-placement';
   submissionId: string;
+  placement: PlacementType;
+};
+
+type SetPortfolioPlacementRequest = {
+  action: 'set-portfolio-placement';
+  submissionIds: string[];
   placement: PlacementType;
 };
 
@@ -45,10 +52,88 @@ type ResetJudgingRequest = {
 
 type JudgingRequest =
   | SetPlacementRequest
+  | SetPortfolioPlacementRequest
   | SetFlagRequest
   | SetRatingRequest
   | SubmitResultsRequest
   | ResetJudgingRequest;
+
+type Db = ReturnType<typeof getDb>;
+
+function isUniquePlacement(placement: PlacementType) {
+  return (
+    placement === 'first' || placement === 'second' || placement === 'third'
+  );
+}
+
+// Sets one placement on every given submission (a single photo, or all the
+// photos of a portfolio). 1st, 2nd and 3rd are unique per contest and
+// category, so first any OTHER submission holding that place there loses it.
+// Categories are shared across contests, hence the contest in the scope.
+async function applyPlacement(
+  db: Db,
+  submissionIds: string[],
+  placement: PlacementType
+) {
+  if (isUniquePlacement(placement)) {
+    const targets = await db
+      .selectDistinct({
+        contestId: submissions.contestId,
+        categoryId: submissions.categoryId,
+      })
+      .from(submissions)
+      .where(inArray(submissions.id, submissionIds));
+
+    for (const { contestId, categoryId } of targets) {
+      const conflicting = await db
+        .select({ flagId: judgingFlags.id })
+        .from(judgingFlags)
+        .innerJoin(submissions, eq(judgingFlags.submissionId, submissions.id))
+        .where(
+          and(
+            eq(submissions.contestId, contestId),
+            eq(submissions.categoryId, categoryId),
+            eq(judgingFlags.placement, placement),
+            notInArray(judgingFlags.submissionId, submissionIds)
+          )
+        );
+
+      if (conflicting.length > 0) {
+        await db
+          .update(judgingFlags)
+          .set({ placement: null, updatedAt: new Date().toISOString() })
+          .where(
+            inArray(
+              judgingFlags.id,
+              conflicting.map(c => c.flagId)
+            )
+          );
+      }
+    }
+  }
+
+  for (const submissionId of submissionIds) {
+    const existingFlag = await db
+      .select({ id: judgingFlags.id })
+      .from(judgingFlags)
+      .where(eq(judgingFlags.submissionId, submissionId))
+      .limit(1);
+
+    if (existingFlag.length > 0) {
+      await db
+        .update(judgingFlags)
+        .set({ placement, updatedAt: new Date().toISOString() })
+        .where(eq(judgingFlags.submissionId, submissionId));
+    } else {
+      await db.insert(judgingFlags).values({
+        id: nanoid(),
+        submissionId,
+        status: 'pending',
+        placement,
+      });
+    }
+  }
+}
 
 type ClerkUser = {
   id: string;
@@ -230,84 +315,30 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const body = (await request.json()) as JudgingRequest;
   const db = getDb(D1Database);
 
-  // Handle set-placement action (stores in judging_flags, not results)
-  if (body.action === 'set-placement') {
-    const { submissionId, placement } = body;
+  // Handle set-placement actions (stored in judging_flags, not results). A
+  // portfolio is placed in ONE request: one request per photo raced, each
+  // clearing the others' identical placement, and dropped photos at random.
+  if (
+    body.action === 'set-placement' ||
+    body.action === 'set-portfolio-placement'
+  ) {
+    const submissionIds =
+      body.action === 'set-placement'
+        ? [body.submissionId].filter(Boolean)
+        : (body.submissionIds ?? []).filter(Boolean);
 
-    if (!submissionId) {
+    if (submissionIds.length === 0) {
       return new Response(
-        JSON.stringify({ success: false, message: 'submissionId is required' }),
+        JSON.stringify({
+          success: false,
+          message: 'submissionId(s) required',
+        }),
         { status: 400 }
       );
     }
 
     try {
-      // For 1st/2nd/3rd, clear any existing same placement in same category
-      const isUniquePlacement =
-        placement === 'first' ||
-        placement === 'second' ||
-        placement === 'third';
-
-      if (isUniquePlacement && placement) {
-        const targetSubmission = await db
-          .select({ categoryId: submissions.categoryId })
-          .from(submissions)
-          .where(eq(submissions.id, submissionId))
-          .limit(1);
-
-        if (targetSubmission.length > 0) {
-          const categoryId = targetSubmission[0].categoryId;
-
-          // Find other submissions in same category with same placement
-          const existingWithSamePlacement = await db
-            .select({
-              flagId: judgingFlags.id,
-              flagSubmissionId: judgingFlags.submissionId,
-            })
-            .from(judgingFlags)
-            .innerJoin(
-              submissions,
-              eq(judgingFlags.submissionId, submissions.id)
-            )
-            .where(
-              and(
-                eq(submissions.categoryId, categoryId),
-                eq(judgingFlags.placement, placement)
-              )
-            );
-
-          // Clear conflicting placements
-          for (const existing of existingWithSamePlacement) {
-            if (existing.flagSubmissionId !== submissionId) {
-              await db
-                .update(judgingFlags)
-                .set({ placement: null, updatedAt: new Date().toISOString() })
-                .where(eq(judgingFlags.id, existing.flagId));
-            }
-          }
-        }
-      }
-
-      // Update or insert the flag
-      const existingFlag = await db
-        .select({ id: judgingFlags.id })
-        .from(judgingFlags)
-        .where(eq(judgingFlags.submissionId, submissionId))
-        .limit(1);
-
-      if (existingFlag.length > 0) {
-        await db
-          .update(judgingFlags)
-          .set({ placement, updatedAt: new Date().toISOString() })
-          .where(eq(judgingFlags.submissionId, submissionId));
-      } else {
-        await db.insert(judgingFlags).values({
-          id: nanoid(),
-          submissionId,
-          status: 'pending',
-          placement,
-        });
-      }
+      await applyPlacement(db, submissionIds, body.placement);
 
       return new Response(JSON.stringify({ success: true }), {
         status: 200,
@@ -428,7 +459,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   // Deletes all results for the contest's year, then inserts from judging_flags for this contest.
   if (body.action === 'submit-results') {
     const { contestId } = body;
-    const clerkSecretKey = locals.runtime.env.CLERK_SECRET_KEY;
+    const clerkSecretKey = getClerkDirectoryKey(locals.runtime.env);
 
     if (!contestId) {
       return new Response(

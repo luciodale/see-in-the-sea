@@ -6,6 +6,9 @@ type UseJudgingKeyboardParams = {
   inspectedPortfolioId: string | null;
   zoomedPortfolioPhotoId: string | null;
   inspectedPortfolio: PortfolioGroup | null;
+  // A zoom or a selection in progress: Esc resets it instead of closing
+  isZoomActive: boolean;
+  resetZoom: () => void;
   closeSubmission: () => void;
   closePortfolio: () => void;
   closeZoomedPhoto: () => void;
@@ -22,6 +25,8 @@ export function useJudgingKeyboard({
   inspectedPortfolioId,
   zoomedPortfolioPhotoId,
   inspectedPortfolio,
+  isZoomActive,
+  resetZoom,
   closeSubmission,
   closePortfolio,
   closeZoomedPhoto,
@@ -34,6 +39,11 @@ export function useJudgingKeyboard({
 }: UseJudgingKeyboardParams) {
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape' && isZoomActive) {
+        resetZoom();
+        return;
+      }
+
       // Handle zoomed photo within portfolio modal
       if (zoomedPortfolioPhotoId && inspectedPortfolio) {
         if (e.key === 'Escape') {
@@ -77,6 +87,8 @@ export function useJudgingKeyboard({
     inspectedPortfolioId,
     zoomedPortfolioPhotoId,
     inspectedPortfolio,
+    isZoomActive,
+    resetZoom,
     closeSubmission,
     closePortfolio,
     closeZoomedPhoto,

@@ -4,6 +4,7 @@ import { entryBalanceCents } from '../../../constants/entryFee';
 import { getDb } from '../../../db/index';
 import { categories, contests, submissions } from '../../../db/schema';
 import { authenticateAdmin } from '../../../server/authenticateRequest';
+import { getClerkDirectoryKey } from '../../../server/clerkDirectoryKey';
 import {
   getCategoryCountByUser,
   getPaidCentsByUser,
@@ -72,7 +73,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
   console.log('[manage-submissions] Processing submission list request');
 
   const D1Database = locals.runtime.env.DB;
-  const clerkSecretKey = locals.runtime.env.CLERK_SECRET_KEY;
+  const clerkSecretKey = getClerkDirectoryKey(locals.runtime.env);
 
   if (!D1Database) {
     return new Response(

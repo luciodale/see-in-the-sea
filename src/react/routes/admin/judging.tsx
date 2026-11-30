@@ -106,6 +106,8 @@ function JudgingPage() {
     inspectedPortfolioId: nav.inspectedPortfolioId,
     zoomedPortfolioPhotoId: nav.zoomedPortfolioPhotoId,
     inspectedPortfolio: nav.inspectedPortfolio,
+    isZoomActive: zoom.isZoomActive,
+    resetZoom: zoom.resetZoom,
     closeSubmission: nav.closeSubmission,
     closePortfolio: nav.closePortfolio,
     closeZoomedPhoto: nav.closeZoomedPhoto,
@@ -213,10 +215,7 @@ function JudgingPage() {
                 onPrev={nav.goToPrevSubmission}
                 onNext={nav.goToNextSubmission}
                 onClose={nav.closeSubmission}
-                zoomLevel={zoom.zoomLevel}
-                zoomOrigin={zoom.zoomOrigin}
-                onZoomClick={zoom.handleZoomClick}
-                onResetZoom={zoom.resetZoom}
+                zoom={zoom}
                 descriptionExpanded={nav.descriptionExpanded}
                 onToggleDescription={nav.toggleDescription}
                 onFlag={setFlagStatus}
@@ -247,10 +246,7 @@ function JudgingPage() {
                 onCloseZoomedPhoto={nav.closeZoomedPhoto}
                 onPrevPhoto={nav.goToPrevPhoto}
                 onNextPhoto={nav.goToNextPhoto}
-                zoomLevel={zoom.zoomLevel}
-                zoomOrigin={zoom.zoomOrigin}
-                onZoomClick={zoom.handleZoomClick}
-                onResetZoom={zoom.resetZoom}
+                zoom={zoom}
                 descriptionExpanded={nav.descriptionExpanded}
                 onToggleDescription={nav.toggleDescription}
                 onFlag={setPortfolioFlag}

@@ -1,5 +1,4 @@
 import { createRootRoute, Outlet, useLocation } from '@tanstack/react-router';
-import { TanStackRouterDevtools } from '@tanstack/react-router-devtools';
 import { NavbarHeader } from '../../components/Navbar/NavbarHeader';
 
 export const Route = createRootRoute({
@@ -12,12 +11,7 @@ export const Route = createRootRoute({
       location.pathname.includes('/user/reset');
 
     if (isAuthRoute) {
-      return (
-        <>
-          <Outlet />
-          <TanStackRouterDevtools />
-        </>
-      );
+      return <Outlet />;
     }
 
     return (
@@ -28,8 +22,6 @@ export const Route = createRootRoute({
             <Outlet />
           </main>
         </div>
-
-        <TanStackRouterDevtools />
       </div>
     );
   },
