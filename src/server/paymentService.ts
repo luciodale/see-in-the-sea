@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, sql } from 'drizzle-orm';
 import type { getDb } from '../db';
 import { payments, submissions } from '../db/schema';
 
@@ -30,6 +30,22 @@ export async function getPaidCentsByUser(db: Db, contestId: string) {
     .where(eq(payments.contestId, contestId))
     .groupBy(payments.userEmail);
   return new Map(rows.map(row => [row.userEmail, Number(row.total)]));
+}
+
+/** The source of each entrant's first payment that recorded one. */
+export async function getPaymentSourceByUser(db: Db, contestId: string) {
+  const rows = await db
+    .select({ userEmail: payments.userEmail, source: payments.source })
+    .from(payments)
+    .where(and(eq(payments.contestId, contestId), isNotNull(payments.source)))
+    .orderBy(asc(payments.paidAt));
+  const sources = new Map<string, string>();
+  for (const row of rows) {
+    if (row.source && !sources.has(row.userEmail)) {
+      sources.set(row.userEmail, row.source);
+    }
+  }
+  return sources;
 }
 
 /** Distinct categories entered per entrant for a contest. */

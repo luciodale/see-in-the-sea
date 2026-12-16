@@ -7,6 +7,7 @@
 external entity User {
     email: String
     is_admin: Boolean
+    traffic_source: String?  -- utm_source cookie of the browser, not stored on the user
 }
 
 external entity Contest {
@@ -26,6 +27,7 @@ entity Payment {
     amount_cents: Integer
     stripe_session_id: String
     paid_at: Timestamp
+    source: String?
 }
 
 value Entry {
@@ -64,12 +66,18 @@ rule EntrantStartsCheckout {
     }
     ensures: CheckoutSession.created(
         price: balance_cents(entry),
-        metadata: { contestId: contest.id, userEmail: actor.email }
+        metadata: {
+            contestId: contest.id,
+            userEmail: actor.email,
+            source: actor.traffic_source
+        }
     )
     @guidance
         -- With no discounts the only reachable positive balances are 20,
         -- 30 (first payment) and 10 (a 20 entrant added a category).
         -- A balance of zero or less is refused as nothing to pay.
+        -- traffic_source is the utm_source of the last landing that carried
+        -- one (a first party cookie, 30 days); omitted when there is none.
 }
 
 rule StripeConfirmsPayment {
@@ -81,7 +89,8 @@ rule StripeConfirmsPayment {
         contest: session.metadata.contestId,
         user_email: session.metadata.userEmail,
         amount_cents: session.amount_total,
-        stripe_session_id: session.id
+        stripe_session_id: session.id,
+        source: session.metadata.source
     )
     @guidance
         -- Idempotent on stripe_session_id. An entrant may hold several
@@ -120,6 +129,12 @@ surface AdminPaymentOverview {
     exposes:
         Entry.paid_cents
         balance_cents(Entry)
+        Payment.source
+
+    @guarantee SourceIsShown
+        -- An entrant whose payments recorded a source shows the source of
+        -- the first such payment under the payment status ("da instagram_ad"),
+        -- so the owner can tell which entries an ad brought in.
 
     @guarantee UnpaidBalanceIsFlagged
         -- Entrants with paid > 0 and balance > 0 show as "Da saldare".

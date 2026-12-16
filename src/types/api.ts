@@ -110,6 +110,8 @@ export type AdminSubmission = {
   // categories this entrant has entered across the whole contest
   paidCents: number;
   balanceCents: number;
+  // utm_source of the entrant's first payment that recorded one (an ad)
+  paymentSource: string | null;
 };
 
 export type AdminSubmissionsResponse = {

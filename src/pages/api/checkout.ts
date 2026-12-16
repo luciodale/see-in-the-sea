@@ -12,6 +12,7 @@ import {
 import { authenticateRequest } from '../../server/authenticateRequest';
 import { getPaidCents } from '../../server/paymentService';
 import type { CheckoutResponse } from '../../types/api';
+import { readTrafficSource } from '../../utils/trafficSource';
 // Stripe test key should be stored in environment variables
 
 export const prerender = false;
@@ -178,6 +179,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
       );
     }
 
+    const source = readTrafficSource(request.headers.get('cookie'));
+
     const session = await stripe.checkout.sessions.create({
       line_items: [
         {
@@ -193,6 +196,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         contestId: activeContest[0].id,
         userEmail: userEmail,
         categoryCount: categoryCount.toString(),
+        ...(source && { source }),
       },
     });
 

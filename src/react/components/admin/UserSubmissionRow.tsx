@@ -71,9 +71,16 @@ export function UserSubmissionRow({
           {row.userEmail}
         </AdminTd>
         <AdminTd>
-          <Badge variant={PAYMENT_BADGE_VARIANT[adminPaymentStatus(row)]}>
-            {adminPaymentLabel(row)}
-          </Badge>
+          <div className="flex flex-col items-start gap-1">
+            <Badge variant={PAYMENT_BADGE_VARIANT[adminPaymentStatus(row)]}>
+              {adminPaymentLabel(row)}
+            </Badge>
+            {row.paymentSource && (
+              <span className="text-xs text-muted-foreground">
+                da {row.paymentSource}
+              </span>
+            )}
+          </div>
         </AdminTd>
         <AdminTd className="text-xs tabular-nums text-muted-foreground">
           {formatAdminDate(row.userCreatedAt)}

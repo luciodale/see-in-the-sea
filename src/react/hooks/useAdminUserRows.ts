@@ -11,6 +11,7 @@ export type AdminUserRow = Pick<
   | 'userLastActiveAt'
   | 'paidCents'
   | 'balanceCents'
+  | 'paymentSource'
 > & {
   submissions: AdminSubmission[];
 };
@@ -38,6 +39,7 @@ function toUserRow(userEmail: string, submissions: AdminSubmission[]) {
     userLastActiveAt: first.userLastActiveAt,
     paidCents: first.paidCents,
     balanceCents: first.balanceCents,
+    paymentSource: first.paymentSource,
     submissions,
   } satisfies AdminUserRow;
 }

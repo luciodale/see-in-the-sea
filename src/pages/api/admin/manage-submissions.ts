@@ -7,6 +7,7 @@ import { authenticateAdmin } from '../../../server/authenticateRequest';
 import {
   getCategoryCountByUser,
   getPaidCentsByUser,
+  getPaymentSourceByUser,
 } from '../../../server/paymentService';
 import type {
   AdminSubmission,
@@ -173,10 +174,12 @@ export const GET: APIRoute = async ({ request, locals }) => {
 
     // Step 6: Fetch payment totals and categories entered for all users in
     // this contest. Both span the whole contest, not just this page of results
-    const [paidCentsByUser, categoryCountByUser] = await Promise.all([
-      getPaidCentsByUser(db, contestId),
-      getCategoryCountByUser(db, contestId),
-    ]);
+    const [paidCentsByUser, categoryCountByUser, paymentSourceByUser] =
+      await Promise.all([
+        getPaidCentsByUser(db, contestId),
+        getCategoryCountByUser(db, contestId),
+        getPaymentSourceByUser(db, contestId),
+      ]);
 
     // Step 7: Fetch user data from Clerk
     let clerkUsersMap = new Map<string, ClerkUser>();
@@ -208,6 +211,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
             : undefined,
           paidCents,
           balanceCents,
+          paymentSource: paymentSourceByUser.get(submission.userEmail) ?? null,
         };
       }
     );

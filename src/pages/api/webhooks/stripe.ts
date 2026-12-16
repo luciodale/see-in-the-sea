@@ -5,6 +5,7 @@ import Stripe from 'stripe';
 import { getDb } from '../../../db';
 import { payments } from '../../../db/schema';
 import { getBackendTranslation } from '../../../i18n/utils';
+import { sanitizeTrafficSource } from '../../../utils/trafficSource';
 
 export const prerender = false;
 
@@ -57,6 +58,7 @@ async function fulfillOrder(
     currency: session.currency ?? 'eur',
     stripeSessionId: session.id,
     paidAt: new Date().toISOString(),
+    source: sanitizeTrafficSource(session.metadata?.source),
   });
 
   console.log(

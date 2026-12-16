@@ -121,6 +121,14 @@ const baseLd = [websiteLd, organizationLd, ...additionalJsonLd];
   ))
 }
 
+<script>
+  import { trafficSourceCookieFor } from '../utils/trafficSource';
+
+  // Remember the campaign of an ad click (last one wins) for the payment
+  const cookie = trafficSourceCookieFor(window.location.search);
+  if (cookie) document.cookie = cookie;
+</script>
+
 {
   baseLd.map(ld => (
     <script type="application/ld+json" set:html={JSON.stringify(ld)} />

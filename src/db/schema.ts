@@ -104,6 +104,8 @@ export const payments = sqliteTable('payments', {
   currency: text('currency').notNull().default('eur'),
   stripeSessionId: text('stripe_session_id').notNull().unique(), // For cross-checking with Stripe
   paidAt: text('paid_at').notNull(),
+  // utm_source the entrant arrived with (e.g. an Instagram ad), when known
+  source: text('source'),
 });
 
 // Indexes - defined separately to avoid deprecation warning
