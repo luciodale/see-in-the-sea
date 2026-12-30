@@ -1,6 +1,7 @@
 // Shared API response types - Single source of truth for client/server
 
 import type { Category, Contest, Submission } from '../db/index';
+import type { CountryCode } from '../utils/countries';
 
 // Base API response wrapper
 export type ApiResponse<T = unknown> = {
@@ -106,6 +107,8 @@ export type AdminSubmission = {
   lastName?: string;
   userCreatedAt?: string;
   userLastActiveAt?: string;
+  // ISO 3166-1 alpha-2, from Clerk unsafeMetadata; null when never given
+  nationality: CountryCode | null;
   // Payment status: total paid and what is still owed (positive) for the
   // categories this entrant has entered across the whole contest
   paidCents: number;

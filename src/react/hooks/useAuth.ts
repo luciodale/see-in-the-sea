@@ -1,5 +1,7 @@
 import { useSignIn, useSignUp } from '@clerk/clerk-react';
 import { useState } from 'react';
+import type { CountryCode } from '../../utils/countries';
+import { NATIONALITY_METADATA_KEY } from '../../utils/nationality';
 
 export type AuthMode =
   | 'login'
@@ -77,7 +79,8 @@ export function useAuth({ onSuccess }: UseAuthProps = {}) {
     firstName: string,
     lastName: string,
     email: string,
-    password: string
+    password: string,
+    nationality: CountryCode
   ) => {
     if (!signUp || !setActiveSignUp) return;
 
@@ -90,6 +93,8 @@ export function useAuth({ onSuccess }: UseAuthProps = {}) {
         lastName,
         emailAddress: email,
         password,
+        // Copied onto the user when the sign up completes
+        unsafeMetadata: { [NATIONALITY_METADATA_KEY]: nationality },
       });
 
       if (attempt.status === 'complete') {

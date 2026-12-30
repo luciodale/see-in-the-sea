@@ -17,7 +17,11 @@ import { useState } from 'react';
 import { getNavigationItems } from '@/config/navigation';
 import { useI18n } from '@/i18n/react';
 import { getLanguageAwareSignOutUrl, getLocalizedPath } from '@/i18n/utils';
+import { NationalityMenuLabel } from '@/react/components/NationalityMenuLabel';
+import { NationalityModal } from '@/react/components/NationalityModal';
+import { useNationalityModal } from '@/react/hooks/useNationalityModal';
 import { useUserRole } from '@/react/hooks/useUserRole';
+import type { CountryCode } from '@/utils/countries';
 import { LanguageSwitcherReact } from '../LanguageSwitcherReact';
 
 const logoPath = '/images/ortona-sub-logo.svg';
@@ -28,7 +32,12 @@ const navLinkClass =
 const mobileLinkClass =
   '-mx-3 block rounded-lg px-3 py-3 text-editorial uppercase tracking-editorial text-foreground/85 hover:text-foreground hover:bg-surface transition-colors';
 
-function UserDropdown() {
+type UserDropdownProps = {
+  nationality: CountryCode | null;
+  onEditNationality: () => void;
+};
+
+function UserDropdown({ nationality, onEditNationality }: UserDropdownProps) {
   const { t, lang } = useI18n();
   const { signOut } = useClerk();
   const { user } = useUser();
@@ -67,6 +76,16 @@ function UserDropdown() {
               </p>
             </div>
           )}
+
+          <MenuItem>
+            <button
+              type="button"
+              onClick={onEditNationality}
+              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-editorial uppercase tracking-editorial text-foreground/85 cursor-pointer data-[focus]:bg-surface-hover data-[focus]:text-foreground transition-colors"
+            >
+              <NationalityMenuLabel nationality={nationality} />
+            </button>
+          </MenuItem>
 
           <MenuItem>
             <a
@@ -122,9 +141,16 @@ export function NavbarHeader({ darkOverlay = false }: NavbarHeaderProps) {
   const { isAdmin } = useUserRole();
   const { signOut } = useClerk();
   const [signingOut, setSigningOut] = useState(false);
+  const nationalityModal = useNationalityModal();
 
   const loginPath = getLocalizedPath('user/login', lang);
   const submissionsPath = getLocalizedPath('user/submissions', lang);
+
+  // The mobile menu dialog makes the rest of the page inert: close it first
+  function handleMobileEditNationality() {
+    setMobileMenuOpen(false);
+    nationalityModal.openEditor();
+  }
 
   function handleMobileSignOut() {
     setSigningOut(true);
@@ -171,7 +197,10 @@ export function NavbarHeader({ darkOverlay = false }: NavbarHeaderProps) {
         </div>
         <div className="hidden lg:flex items-center justify-end gap-4 flex-shrink-0 w-56 xl:w-64">
           <SignedIn>
-            <UserDropdown />
+            <UserDropdown
+              nationality={nationalityModal.nationality}
+              onEditNationality={nationalityModal.openEditor}
+            />
           </SignedIn>
           <SignedOut>
             <a href={loginPath} className={navLinkClass}>
@@ -219,6 +248,15 @@ export function NavbarHeader({ darkOverlay = false }: NavbarHeaderProps) {
               </div>
               <div className="py-6 space-y-1">
                 <SignedIn>
+                  <button
+                    type="button"
+                    onClick={handleMobileEditNationality}
+                    className="-mx-3 flex w-full items-center gap-2 rounded-lg px-3 py-3 text-left text-editorial uppercase tracking-editorial text-foreground/85 cursor-pointer hover:text-foreground hover:bg-surface transition-colors"
+                  >
+                    <NationalityMenuLabel
+                      nationality={nationalityModal.nationality}
+                    />
+                  </button>
                   <a href={submissionsPath} className={mobileLinkClass}>
                     {t('nav.submissions')}
                   </a>
@@ -254,6 +292,15 @@ export function NavbarHeader({ darkOverlay = false }: NavbarHeaderProps) {
           </div>
         </DialogPanel>
       </Dialog>
+
+      {nationalityModal.isOpen && (
+        <NationalityModal
+          mode={nationalityModal.mode}
+          firstName={nationalityModal.firstName}
+          onClose={nationalityModal.close}
+          onSaved={nationalityModal.handleSaved}
+        />
+      )}
     </header>
   );
 }

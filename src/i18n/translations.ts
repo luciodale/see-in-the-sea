@@ -474,6 +474,21 @@ export const translations = {
 
     // Image states
     'image.click-to-view': 'Click to view',
+
+    // Nationality
+    'nationality.label': 'Nationality',
+    'nationality.placeholder': 'Start typing your country',
+    'nationality.no-results': 'No country matches that',
+    'nationality.required': 'Please choose your nationality',
+    'nationality.save': 'Save',
+    'nationality.save-failed': 'Could not save it. Please try again.',
+    'nationality.modal.title': 'Hi {name}, where are you from?',
+    'nationality.modal.title-no-name': 'Where are you from?',
+    'nationality.modal.body':
+      'Let us know your nationality. It takes a second, and you can change it anytime from your profile menu.',
+    'nationality.modal.later': 'Not now',
+    'nationality.menu.add': 'Add nationality',
+    'nationality.menu.change': 'Change',
   },
 
   it: {
@@ -955,6 +970,21 @@ export const translations = {
 
     // Image states
     'image.click-to-view': 'Clicca per vedere',
+
+    // Nationality
+    'nationality.label': 'Nazionalit\u00e0',
+    'nationality.placeholder': 'Inizia a scrivere il tuo paese',
+    'nationality.no-results': 'Nessun paese corrisponde',
+    'nationality.required': 'Scegli la tua nazionalit\u00e0',
+    'nationality.save': 'Salva',
+    'nationality.save-failed': 'Non siamo riusciti a salvarla. Riprova.',
+    'nationality.modal.title': 'Ciao {name}, da dove vieni?',
+    'nationality.modal.title-no-name': 'Da dove vieni?',
+    'nationality.modal.body':
+      'Facci sapere la tua nazionalit\u00e0. Ci vuole un attimo, e puoi cambiarla quando vuoi dal menu del profilo.',
+    'nationality.modal.later': 'Non ora',
+    'nationality.menu.add': 'Aggiungi nazionalit\u00e0',
+    'nationality.menu.change': 'Modifica',
   },
 } as const;
 

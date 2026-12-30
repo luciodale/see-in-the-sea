@@ -5,6 +5,10 @@ import { getDb } from '../../../db/index';
 import { categories, contests, submissions } from '../../../db/schema';
 import { authenticateAdmin } from '../../../server/authenticateRequest';
 import {
+  type ClerkProfile,
+  fetchClerkProfilesByEmail,
+} from '../../../server/clerkProfiles';
+import {
   getCategoryCountByUser,
   getPaidCentsByUser,
   getPaymentSourceByUser,
@@ -15,58 +19,6 @@ import type {
 } from '../../../types/api';
 
 export const prerender = false;
-
-// Clerk API types
-type ClerkUser = {
-  id: string;
-  first_name?: string;
-  last_name?: string;
-  created_at?: number;
-  last_active_at?: number;
-  email_addresses?: Array<{ email_address: string }>;
-};
-
-// Fetch all users from Clerk and map by email
-async function fetchAllClerkUsers(
-  bearerToken: string
-): Promise<Map<string, ClerkUser>> {
-  const usersMap = new Map<string, ClerkUser>();
-
-  try {
-    // Fetch with a high limit to get all users in one request
-    const response = await fetch('https://api.clerk.com/v1/users?limit=500', {
-      headers: {
-        Authorization: `Bearer ${bearerToken}`,
-        'Content-Type': 'application/json',
-      },
-    });
-
-    if (!response.ok) {
-      console.error(
-        `[manage-submissions] Failed to fetch Clerk users: ${response.status}`
-      );
-      return usersMap;
-    }
-
-    const users: ClerkUser[] = await response.json();
-
-    for (const user of users) {
-      if (user.email_addresses) {
-        for (const emailObj of user.email_addresses) {
-          usersMap.set(emailObj.email_address, user);
-        }
-      }
-    }
-
-    console.log(
-      `[manage-submissions] Fetched ${users.length} users from Clerk (${usersMap.size} unique emails)`
-    );
-  } catch (error) {
-    console.error('[manage-submissions] Error fetching Clerk users:', error);
-  }
-
-  return usersMap;
-}
 
 // GET: List all submissions with filtering and pagination
 export const GET: APIRoute = async ({ request, locals }) => {
@@ -181,10 +133,13 @@ export const GET: APIRoute = async ({ request, locals }) => {
         getPaymentSourceByUser(db, contestId),
       ]);
 
-    // Step 7: Fetch user data from Clerk
-    let clerkUsersMap = new Map<string, ClerkUser>();
+    // Step 7: Fetch Clerk profiles, only for the entrants on this page
+    let clerkProfiles = new Map<string, ClerkProfile>();
     if (clerkSecretKey) {
-      clerkUsersMap = await fetchAllClerkUsers(clerkSecretKey);
+      clerkProfiles = await fetchClerkProfilesByEmail(
+        clerkSecretKey,
+        allSubmissions.map(submission => submission.userEmail)
+      );
     } else {
       console.warn('[manage-submissions] Clerk secret key not available');
     }
@@ -192,7 +147,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
     // Step 8: Enrich submissions with Clerk user data and payment status
     const enrichedSubmissions: AdminSubmission[] = allSubmissions.map(
       submission => {
-        const clerkUser = clerkUsersMap.get(submission.userEmail);
+        const profile = clerkProfiles.get(submission.userEmail.toLowerCase());
         const paidCents = paidCentsByUser.get(submission.userEmail) ?? 0;
         const balanceCents = entryBalanceCents(
           categoryCountByUser.get(submission.userEmail) ?? 0,
@@ -201,14 +156,11 @@ export const GET: APIRoute = async ({ request, locals }) => {
 
         return {
           ...submission,
-          firstName: clerkUser?.first_name,
-          lastName: clerkUser?.last_name,
-          userCreatedAt: clerkUser?.created_at
-            ? new Date(clerkUser.created_at).toISOString()
-            : undefined,
-          userLastActiveAt: clerkUser?.last_active_at
-            ? new Date(clerkUser.last_active_at).toISOString()
-            : undefined,
+          firstName: profile?.firstName,
+          lastName: profile?.lastName,
+          userCreatedAt: profile?.createdAt,
+          userLastActiveAt: profile?.lastActiveAt,
+          nationality: profile?.nationality ?? null,
           paidCents,
           balanceCents,
           paymentSource: paymentSourceByUser.get(submission.userEmail) ?? null,

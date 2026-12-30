@@ -1,10 +1,10 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from './cn';
 
-const FIELD_CLASSES =
+export const FIELD_CLASSES =
   'w-full px-4 py-3 bg-surface-raised border border-border rounded-xl text-foreground placeholder-subtle-foreground font-light leading-paragraph focus:outline-none focus:ring-2 focus:ring-ring focus:border-accent disabled:opacity-50 disabled:cursor-not-allowed transition-all';
 
-const LABEL_CLASSES =
+export const LABEL_CLASSES =
   'block text-editorial uppercase tracking-editorial-wider text-muted-foreground mb-2';
 
 type FieldWrapperProps = {

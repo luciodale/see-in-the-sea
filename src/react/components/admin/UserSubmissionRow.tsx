@@ -14,6 +14,7 @@ import { ChevronRightIcon } from '../AdminIcons';
 import { Badge } from '../ui/Badge';
 import { cn } from '../ui/cn';
 import { AdminTd } from './AdminTableCells';
+import { NationalityCell } from './NationalityCell';
 import { SubmissionDetailRow } from './SubmissionDetailRow';
 import { SUBMISSIONS_TABLE_COLUMN_COUNT } from './submissionsTableColumns';
 
@@ -69,6 +70,9 @@ export function UserSubmissionRow({
         </AdminTd>
         <AdminTd className="text-sm text-muted-foreground">
           {row.userEmail}
+        </AdminTd>
+        <AdminTd>
+          <NationalityCell code={row.nationality} />
         </AdminTd>
         <AdminTd>
           <div className="flex flex-col items-start gap-1">

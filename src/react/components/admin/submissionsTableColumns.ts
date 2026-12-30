@@ -1,6 +1,7 @@
 export const SUBMISSIONS_TABLE_COLUMNS = [
   'Nome',
   'Email',
+  'Nazionalità',
   'Pagamento',
   'Registrato',
   'Ultima Attività',

@@ -9,6 +9,7 @@ export type AdminUserRow = Pick<
   | 'lastName'
   | 'userCreatedAt'
   | 'userLastActiveAt'
+  | 'nationality'
   | 'paidCents'
   | 'balanceCents'
   | 'paymentSource'
@@ -37,6 +38,7 @@ function toUserRow(userEmail: string, submissions: AdminSubmission[]) {
     lastName: first.lastName,
     userCreatedAt: first.userCreatedAt,
     userLastActiveAt: first.userLastActiveAt,
+    nationality: first.nationality,
     paidCents: first.paidCents,
     balanceCents: first.balanceCents,
     paymentSource: first.paymentSource,

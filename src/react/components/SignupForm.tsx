@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useI18n } from '../../i18n/react';
+import type { CountryCode } from '../../utils/countries';
+import { NationalityCombobox } from './NationalityCombobox';
 import { AuthFormHeader } from './ui/AuthFormHeader';
 import { Button } from './ui/Button';
 import { Card } from './ui/Card';
@@ -11,7 +13,8 @@ interface SignupFormProps {
     firstName: string,
     lastName: string,
     email: string,
-    password: string
+    password: string,
+    nationality: CountryCode
   ) => Promise<void>;
   onBack: () => void;
   loading: boolean;
@@ -27,6 +30,8 @@ export function SignupForm({
   const { t } = useI18n();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [nationality, setNationality] = useState<CountryCode | null>(null);
+  const [nationalityMissing, setNationalityMissing] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -35,6 +40,12 @@ export function SignupForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setValidationError(null);
+
+    if (!nationality) {
+      setNationalityMissing(true);
+      setValidationError(t('nationality.required'));
+      return;
+    }
 
     if (password !== confirmPassword) {
       setValidationError(t('auth.signup.passwords-no-match'));
@@ -46,8 +57,14 @@ export function SignupForm({
       return;
     }
 
-    await onSubmit(firstName, lastName, email, password);
+    await onSubmit(firstName, lastName, email, password, nationality);
   };
+
+  function handleNationalityChange(code: CountryCode) {
+    setNationality(code);
+    setNationalityMissing(false);
+    if (validationError === t('nationality.required')) setValidationError(null);
+  }
 
   const displayError =
     validationError ||
@@ -106,6 +123,14 @@ export function SignupForm({
           placeholder={t('auth.signup.last-name-placeholder')}
           required
           disabled={loading}
+        />
+
+        <NationalityCombobox
+          label={t('nationality.label')}
+          value={nationality}
+          onChange={handleNationalityChange}
+          disabled={loading}
+          invalid={nationalityMissing}
         />
 
         <Input

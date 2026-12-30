@@ -1,0 +1,112 @@
+-- allium: 1
+-- A user's nationality. Required to sign up, changed only from the profile
+-- menu, and asked of accounts without one on any page, at most twice.
+
+external entity User {
+    id: String
+    nationality: String?
+    -- ISO 3166-1 alpha-2 code in Clerk unsafeMetadata.nationality.
+    -- Null for accounts created before nationality was asked.
+}
+
+value Country {
+    code: String
+}
+
+value BrowserStorage {
+    prompt_dismissals: Map<String, Integer>  -- localStorage, per user id
+    prompt_snoozed_for: Set<String>          -- sessionStorage, per user id
+}
+
+config {
+    max_prompts: Integer = 2
+}
+
+rule SignUpRequiresNationality {
+    when: SignUp(first_name, last_name, email, password, nationality)
+    requires: nationality != null
+    requires: nationality in Country.code
+    ensures: User.created(nationality: nationality)
+    @guidance
+        -- The form refuses to submit without a picked country. Free text
+        -- is never stored: only a code picked from the list.
+}
+
+rule EntrantSetsNationality {
+    when: SetNationality(actor, nationality)
+    requires: nationality in Country.code
+    ensures: actor.nationality = nationality
+    @guidance
+        -- Picking a country only changes a draft; Clerk is written when the
+        -- entrant presses Save. Other unsafeMetadata keys are kept. An
+        -- entrant can change it any time but never clear it.
+}
+
+rule PromptForMissingNationality {
+    when: OpenAnyPage(actor, storage)
+    requires: actor.nationality = null
+    requires: storage.prompt_dismissals[actor.id] < config.max_prompts
+    requires: actor.id not in storage.prompt_snoozed_for
+    ensures: NationalityModal.shown(actor, mode: prompt)
+    @guidance
+        -- Any page with the navbar, as soon as Clerk has loaded the user.
+        -- Not the login pages, which have no navbar. Greets the user by
+        -- first name when Clerk has one.
+}
+
+rule UserDismissesPrompt {
+    when: DismissNationalityPrompt(actor, storage)
+    ensures: storage.prompt_dismissals[actor.id] += 1
+    ensures: actor.id in storage.prompt_snoozed_for
+    @guidance
+        -- Closing it or choosing "Not now" snoozes it for the rest of the
+        -- browser session (every page is a full load, so without the snooze
+        -- the second showing would follow on the very next click). The next
+        -- session shows it again; the second dismissal ends it for good.
+        -- Leaving without answering is not a dismissal.
+}
+
+rule UserOpensNationalityEditor {
+    when: OpenNationalityEditor(actor)
+    ensures: NationalityModal.shown(actor, mode: edit)
+    @guidance
+        -- From the profile menu (desktop dropdown and mobile menu), which
+        -- shows the flag and country, or "Add nationality" when unset.
+        -- Cancelling the editor never counts as a dismissal.
+}
+
+surface NationalityPicker {
+    facing actor: User
+
+    exposes:
+        actor.nationality
+
+    provides:
+        SetNationality(actor, nationality)
+
+    @guarantee ForgivingSearch
+        -- Matches the country name in the page language and in English,
+        -- plus common aliases (UK, USA, Holland), ignoring case and accents.
+        -- Prefix matches rank first. An empty search lists Italy first.
+
+    @guarantee SameEverywhere
+        -- One component on the sign up form and in the modal, each country
+        -- with its flag. The submissions page has no nationality field.
+}
+
+surface AdminSubmissionsTable {
+    facing actor: User
+
+    exposes:
+        User.nationality
+
+    @guarantee NationalityColumn
+        -- "Nazionalita" column: flag and Italian name, a dash when unset.
+
+    @guarantee BoundedClerkLoad
+        -- Clerk is asked only for the entrants shown, 100 emails per
+        -- request, and answers are reused for 60 seconds per Worker isolate.
+        -- A failed lookup shows dashes and is retried on the next load.
+}
+
+open question "Should the users without uploads view and CSV export show nationality too?"
