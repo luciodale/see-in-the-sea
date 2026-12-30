@@ -15,6 +15,14 @@ bun run check        # astro build && tsc && wrangler deploy --dry-run
 
 Run `bun run lint` and `bun run type-check` before calling work done.
 
+## Deploying
+
+Every push to `origin/main` deploys production automatically (Cloudflare
+builds from the Git repo; there is no GitHub Actions workflow). Never ask the
+owner to run `bun run deploy`: pushed to main means live. D1 schema
+migrations are the exception and still have to be applied to the remote
+database by hand.
+
 ## Judging offline (read this when the owner asks about a local evaluation)
 
 The owner judges the contest from his laptop while screen sharing over Zoom, so
