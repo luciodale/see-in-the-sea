@@ -394,7 +394,7 @@ export const translations = {
     'countdown.hours': 'Hours',
     'countdown.minutes': 'Minutes',
     'countdown.seconds': 'Seconds',
-    'countdown.closed': 'Submissions are closed',
+    'countdown.closed': 'Last call for your photos. We are about to close.',
 
     // Flexibility info panel
 
@@ -886,7 +886,7 @@ export const translations = {
     'countdown.hours': 'Ore',
     'countdown.minutes': 'Minuti',
     'countdown.seconds': 'Secondi',
-    'countdown.closed': 'Le candidature sono chiuse',
+    'countdown.closed': 'Ultimi ritocchi alle tue foto. Stiamo per chiudere.',
 
     // Flexibility info panel
 

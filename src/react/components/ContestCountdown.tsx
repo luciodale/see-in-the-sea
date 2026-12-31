@@ -13,7 +13,7 @@ export function ContestCountdown({ year }: ContestCountdownProps) {
 
   if (isExpired) {
     return (
-      <span className="text-editorial uppercase tracking-editorial-wider text-subtle-foreground">
+      <span className="text-center text-editorial uppercase tracking-editorial-wider text-warning">
         {t('countdown.closed')}
       </span>
     );
